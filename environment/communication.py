@@ -2,26 +2,31 @@
 import math
 
 
-def calculate_distance(vehicle1, vehicle2):
+def calculate_distance(entity1, entity2):
 
-    dx = vehicle1.x - vehicle2.x
-    dy = vehicle1.y - vehicle2.y
+    dx = entity1.x - entity2.x
+    dy = entity1.y - entity2.y
 
     distance = math.sqrt(dx**2 + dy**2)
 
     return distance
 
 
-def find_neighbours(vehicles, communication_range):
+def find_neighbours(vehicles, rsus, communication_range):
 
+    # Clear previous neighbour lists
     for vehicle in vehicles:
-
-        # Clear the previous neighbour list
         vehicle.neighbours = []
 
+    for rsu in rsus:
+        rsu.neighbours = []
+
+    # V2V and V2I discovery
+    for vehicle in vehicles:
+
+        # Check other vehicles (V2V)
         for other_vehicle in vehicles:
 
-            # A vehicle cannot be its own neighbour
             if vehicle.vehicle_id == other_vehicle.vehicle_id:
                 continue
 
@@ -33,4 +38,14 @@ def find_neighbours(vehicles, communication_range):
             if distance <= communication_range:
                 vehicle.neighbours.append(other_vehicle)
 
-    return vehicles
+        # Check RSUs (V2I)
+        for rsu in rsus:
+
+            distance = calculate_distance(vehicle, rsu)
+
+            if distance <= communication_range:
+                vehicle.neighbours.append(rsu)
+                rsu.neighbours.append(vehicle)
+
+    return vehicles, rsus
+

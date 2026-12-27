@@ -23,3 +23,7 @@ outputs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated simulation results
+results/
+results/

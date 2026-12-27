@@ -1,5 +1,5 @@
 
-def update_vehicle(vehicle, dt=1.0, max_speed=30.0):
+def update_vehicle(vehicle, dt=1.0, max_speed=30.0,road_length=100000):
 
     # Store the current speed
     old_speed = vehicle.speed
@@ -16,7 +16,11 @@ def update_vehicle(vehicle, dt=1.0, max_speed=30.0):
     # Update the vehicle's position along the road
     vehicle.x += distance
 
+    # Wrap around when the vehicle reaches the road boundary
+    vehicle.x = vehicle.x % road_length
+    
     # Store the updated speed
     vehicle.speed = new_speed
+    
 
     

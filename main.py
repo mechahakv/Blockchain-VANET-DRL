@@ -138,53 +138,172 @@
 
 #-------------TESTING vanet_env.py--------------#
 
+# from environment.vanet_env import VANETEnvironment
+
+
+# # Create the environment
+# env = VANETEnvironment(
+#     num_vehicles=10,
+#     communication_range=50,
+#     dt=1.0,
+#     seed=42,
+#     malicious_rate=0.2,
+#     attack_type="bad_mouthing",
+#     # attack_type="sybil",
+#     sybil_identity_count=3
+# )
+
+# print("Initial environment:")
+# env.display_state()
+
+
+# # Run three simulation steps
+# for step_number in range(3):
+
+#     messages = env.step()
+    
+#     for feedback in env.feedback_records:
+#         print(
+#         f"{feedback.feedback_id}: "
+#         f"{feedback.reporter_id} -> "
+#         f"{feedback.target_vehicle_id}, "
+#         f"value={feedback.feedback_value}, "
+#         f"attack={feedback.attack_label}"
+#     )
+
+#     print(f"\nMessages delivered: {len(messages)}")
+
+#     for message in messages:
+#         print(
+#             f"{message.message_id}: "
+#             f"{message.sender_id} -> {message.receiver_id}, "
+#             f"event={message.event_type}",
+#             f"actual={message.actual_event_type}, "
+#             f"attack={message.attack_label}"
+#             f"{message.message_id}: "
+#             f"claimed_sender={message.sender_id}, "
+#             f"physical_source={message.physical_source_id}, "
+#             f"receiver={message.receiver_id}, "
+#             f"attack={message.attack_label}"
+#         )
+
+#     env.display_state()
+
+
+
+import os
+
 from environment.vanet_env import VANETEnvironment
 
 
-# Create the environment
-env = VANETEnvironment(
-    num_vehicles=10,
-    communication_range=50,
-    dt=1.0,
-    seed=42,
-    malicious_rate=0.2,
-    attack_type="bad_mouthing",
-    # attack_type="sybil",
-    sybil_identity_count=3
-)
-
-print("Initial environment:")
-env.display_state()
+# Experiment configuration
 
 
-# Run three simulation steps
-for step_number in range(3):
+VEHICLE_COUNTS = [100]
+NUM_RUNS = 1
+TOTAL_STEPS = 1000
 
-    messages = env.step()
-    
-    for feedback in env.feedback_records:
-        print(
-        f"{feedback.feedback_id}: "
-        f"{feedback.reporter_id} -> "
-        f"{feedback.target_vehicle_id}, "
-        f"value={feedback.feedback_value}, "
-        f"attack={feedback.attack_label}"
+
+# VEHICLE_COUNTS = [10, 50, 100, 500]
+
+# NUM_RUNS = 3
+# TOTAL_STEPS = 1000
+
+COMMUNICATION_RANGE = 150
+BASE_SEED = 42
+
+
+def display_network_stats(env):
+
+    all_nodes = env.vehicles + env.rsus
+
+    total_nodes = len(all_nodes)
+
+    isolated_nodes = sum(
+        1 for node in all_nodes
+        if len(node.neighbours) == 0
     )
 
-    print(f"\nMessages delivered: {len(messages)}")
+    total_connections = sum(
+        len(node.neighbours) for node in all_nodes
+    )
 
-    for message in messages:
+    average_degree = (
+        total_connections / total_nodes
+        if total_nodes > 0 else 0
+    )
+
+    print("\nInitial Network Statistics")
+    print("--------------------------")
+    print(f"Total nodes       : {total_nodes}")
+    print(f"Vehicles          : {len(env.vehicles)}")
+    print(f"RSUs              : {len(env.rsus)}")
+    print(f"Isolated nodes    : {isolated_nodes}")
+    print(f"Average degree    : {average_degree:.2f}")
+
+
+def run_experiments():
+
+    for vehicle_count in VEHICLE_COUNTS:
+
+        print("\n" + "=" * 45)
+        print(f"EXPERIMENT: {vehicle_count} VEHICLES")
+        print("=" * 45)
+
+        for run_id in range(1, NUM_RUNS + 1):
+
+            print(f"\nStarting Run {run_id}")
+
+            seed = BASE_SEED + vehicle_count * 100 + run_id
+
+            output_dir = os.path.join(
+                "results",
+                f"{vehicle_count}_vehicles",
+                f"run_{run_id}"
+            )
+
+            env = VANETEnvironment(
+                vehicle_count=vehicle_count,
+                communication_range=COMMUNICATION_RANGE,
+                seed=seed,
+                output_dir=output_dir,
+                malicious_rate=10,
+                attack_type="on_off"
+            )
+
+            # Initialize the environment
+            env.initialize()
+
+            # Inspect initial network connectivity
+            display_network_stats(env)
+            
+            inspect_network(env)
+
+            # Run the simulation
+            env.run(total_steps=TOTAL_STEPS)
+
+            print(f"Results saved in: {output_dir}")
+            
+def inspect_network(env):
+    
+    print("\n--- NETWORK INSPECTION ---")
+
+    for vehicle in env.vehicles:
         print(
-            f"{message.message_id}: "
-            f"{message.sender_id} -> {message.receiver_id}, "
-            f"event={message.event_type}",
-            f"actual={message.actual_event_type}, "
-            f"attack={message.attack_label}"
-            f"{message.message_id}: "
-            f"claimed_sender={message.sender_id}, "
-            f"physical_source={message.physical_source_id}, "
-            f"receiver={message.receiver_id}, "
-            f"attack={message.attack_label}"
+            vehicle.vehicle_id,
+            "Position:", round(vehicle.x, 2),
+            "Neighbours:", [
+                n.vehicle_id if hasattr(n, "vehicle_id")
+                else n.rsu_id
+                for n in vehicle.neighbours
+            ]
         )
 
-    env.display_state()
+    print("\nRSU Positions:")
+
+    for rsu in env.rsus:
+        print(rsu.rsu_id, round(rsu.x, 2))
+
+
+if __name__ == "__main__":
+    run_experiments()
